@@ -15,7 +15,7 @@
     <link rel="icon" type="image/svg+xml" href="{% static 'portfolio/images/logo-x.svg' %}">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="{% static 'portfolio/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'portfolio/css/style.css' %}?v={{ asset_version }}">
     <!-- dark mode before the page paints, so it never flashes light (script.js §12) -->
     <script>
         (function () {
@@ -1104,7 +1104,7 @@
 
 <!-- JAVASCRIPT -->
 
-<script src="{% static 'portfolio/js/script.js' %}"></script>
+<script src="{% static 'portfolio/js/script.js' %}?v={{ asset_version }}"></script>
 
 {% if cf_analytics_token %}
 <!-- Cloudflare Web Analytics (live site only) -->

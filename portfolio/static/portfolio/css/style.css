@@ -1745,17 +1745,6 @@ a:focus-visible,
     border-radius: 0 0 8px 8px;
 }
 
-/* small pixel star drawn with squares (no emoji) */
-.unlock-banner::before {
-    content: "";
-    display: inline-block;
-    width: 2px;
-    height: 2px;
-    margin: 0 8px 2px 2px;
-    vertical-align: middle;
-    background: #ffe58a;
-    box-shadow: 0 -2px #ffe58a, 0 2px #ffe58a, -2px 0 #ffe58a, 2px 0 #ffe58a;
-}
 
 .card-main {
     flex: 1;

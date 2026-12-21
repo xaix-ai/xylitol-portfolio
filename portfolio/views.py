@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from django.conf import settings
 from django.db.models import F, Prefetch, Q
 from django.shortcuts import render
@@ -15,6 +17,21 @@ from .models import (
     User,
     UserProfile,
 )
+
+
+STATIC_DIR = Path(__file__).resolve().parent / "static" / "portfolio"
+
+
+def asset_version():
+    """Changes whenever style.css or script.js is edited, so browsers fetch the new copy
+    instead of an old cached one."""
+    try:
+        return int(max(
+            (STATIC_DIR / "css" / "style.css").stat().st_mtime,
+            (STATIC_DIR / "js" / "script.js").stat().st_mtime,
+        ))
+    except OSError:
+        return 0
 
 
 def get_portfolio_owner():
@@ -149,6 +166,7 @@ def home(request):
         "certificate_folders": certificate_folders,
         "achievements": achievements,
         "contact": contact,
+        "asset_version": asset_version(),
         "cf_analytics_token": "" if settings.DEBUG else settings.CLOUDFLARE_ANALYTICS_TOKEN,
     }
 
