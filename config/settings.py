@@ -175,3 +175,16 @@ STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
     'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
 }
+
+
+# Print errors (with the full traceback) to the console, so they show up in
+# Render's Logs tab even though DEBUG is off on the live site.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {
+        'django.request': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False},
+        'django.template': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False},
+    },
+}
