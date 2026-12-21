@@ -1,0 +1,50 @@
+{% load portfolio_extras %}
+{# One certificate card; used by the flat list and inside each folder #}
+<article class="glass-card is-hoverable certificate-card">
+
+    <span class="unlock-banner">Achievement unlocked</span>
+
+    <span class="icon-tile is-lilac">
+        <svg class="card-icon"><use href="#icon-certificate"></use></svg>
+    </span>
+
+    <div class="card-main">
+
+        <h3>{{ item.certificate_name }}</h3>
+
+        <p class="card-organization">{{ item.issuing_organization }}</p>
+
+        {% if item.issue_date %}
+            <p class="card-date">Issued {{ item.issue_date|date:"F Y" }}</p>
+        {% endif %}
+
+        {% if item.description %}
+            <div class="card-description rich-text">{{ item.description|rich_text }}</div>
+        {% endif %}
+
+        {% if item.certificate_url|is_image %}
+            <button type="button" class="certificate-preview" data-lightbox-single
+                data-src="{{ item.certificate_url|media_src }}"
+                data-caption="{{ item.certificate_name }}"
+                aria-label="View {{ item.certificate_name }} larger">
+                <img src="{{ item.certificate_url|media_src }}"
+                     alt="{{ item.certificate_name }} certificate"
+                     loading="lazy"
+                     onerror="this.closest('.certificate-preview').remove()">
+            </button>
+        {% endif %}
+
+        {% if item.certificate_url %}
+            <a
+                href="{{ item.certificate_url|media_src }}"
+                class="text-link certificate-link"
+                target="_blank"
+                rel="noopener noreferrer">
+                View Certificate
+                <svg class="external-icon"><use href="#icon-external"></use></svg>
+            </a>
+        {% endif %}
+
+    </div>
+
+</article>

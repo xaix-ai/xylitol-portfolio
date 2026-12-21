@@ -8,6 +8,7 @@ this for you. Every step checks first, so running it again is always safe.
   1. Education start/end: full dates -> year-only text ("2022", "Present")
   2. Skills: new "skill_type" column (technical / soft), existing skills = technical
   3. Projects: new "github_url" column for each project's repo link
+  4. Certificates: new "category" column (one folder per category on the site)
 """
 
 from django.core.management.base import BaseCommand
@@ -62,5 +63,13 @@ class Command(BaseCommand):
                 self.stdout.write(self.style.SUCCESS("  Projects: added GitHub repo link"))
             else:
                 self.stdout.write("  Projects: GitHub link column already there")
+
+            # 4. certificate category (folders)
+            certificates = column_types(cursor, "certificate")
+            if "category" not in certificates:
+                cursor.execute("ALTER TABLE certificate ADD COLUMN category varchar(100)")
+                self.stdout.write(self.style.SUCCESS("  Certificates: added category (folders)"))
+            else:
+                self.stdout.write("  Certificates: category column already there")
 
         self.stdout.write(self.style.SUCCESS("Database is up to date."))

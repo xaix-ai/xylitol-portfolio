@@ -16,6 +16,15 @@
 
     <!-- CSS -->
     <link rel="stylesheet" href="{% static 'portfolio/css/style.css' %}">
+    <!-- dark mode before the page paints, so it never flashes light (script.js §12) -->
+    <script>
+        (function () {
+            var saved = null;
+            try { saved = localStorage.getItem("xk-color-mode"); } catch (e) {}
+            var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+            document.documentElement.dataset.mode = dark ? "dark" : "light";
+        })();
+    </script>
 </head>
 
 <body>
@@ -270,6 +279,16 @@
         <div class="sun-path"></div>
         <div class="ocean-glimmer"></div>
         <div class="ocean-glimmer ocean-glimmer-alt"></div>
+        <div class="sea-flowers">
+            <span class="px-sprite deco hibiscus sea-hibiscus hib-orange" style="--x: 12%; --y: 22%; --s: 0.55; --r: 30deg; --fx: 1; --t: 22s; --d: -18s; --dx: 48px;"></span>
+            <span class="px-sprite deco hibiscus sea-hibiscus hib-white" style="--x: 36%; --y: 14%; --s: 0.45; --r: 30deg; --fx: 1; --t: 34s; --d: -3s; --dx: 48px;"></span>
+            <span class="px-sprite deco hibiscus sea-hibiscus hib-purple" style="--x: 55%; --y: 30%; --s: 0.65; --r: 0deg; --fx: 1; --t: 22s; --d: -19s; --dx: 24px;"></span>
+            <span class="px-sprite deco hibiscus sea-hibiscus hib-coral" style="--x: 78%; --y: 19%; --s: 0.5; --r: 60deg; --fx: 1; --t: 40s; --d: -24s; --dx: 36px;"></span>
+            <span class="px-sprite deco hibiscus sea-hibiscus hib-red" style="--x: 92%; --y: 40%; --s: 0.75; --r: 60deg; --fx: 1; --t: 40s; --d: -11s; --dx: 36px;"></span>
+            <span class="px-sprite deco hibiscus sea-hibiscus hib-pink" style="--x: 24%; --y: 46%; --s: 0.8; --r: 30deg; --fx: 1; --t: 28s; --d: -22s; --dx: 24px;"></span>
+            <span class="px-sprite deco hibiscus sea-hibiscus hib-yellow" style="--x: 66%; --y: 52%; --s: 0.85; --r: 0deg; --fx: 1; --t: 34s; --d: -16s; --dx: 36px;"></span>
+            <span class="px-sprite deco hibiscus sea-hibiscus hib-orange" style="--x: 46%; --y: 58%; --s: 0.9; --r: -30deg; --fx: 1; --t: 40s; --d: -9s; --dx: 48px;"></span>
+        </div>
     </div>
 
 
@@ -309,6 +328,19 @@
             <span class="px-sprite deco deco-scallop tint-cream" style="--x: 76.6%; --y: 43.7%; --s: 0.8; --r: 0deg; --fx: -1;"></span>
             <span class="px-sprite deco deco-scallop tint-peach deco-extra" style="--x: 36.6%; --y: 85.1%; --s: 1.3; --r: 180deg; --fx: 1;"></span>
             <span class="px-sprite deco deco-starfish tint-pink" style="--x: 95.3%; --y: 60.9%; --s: 0.8; --r: 180deg; --fx: -1;"></span>
+            <!-- hibiscus (style.css §27) -->
+            <span class="px-sprite deco hibiscus hib-red" style="--x: 8.5%; --y: 58%; --s: 0.95; --r: 20deg; --fx: -1;"></span>
+            <span class="px-sprite deco hibiscus hib-pink" style="--x: 33.5%; --y: 57%; --s: 0.75; --r: 0deg; --fx: 1;"></span>
+            <span class="px-sprite deco hibiscus hib-yellow deco-extra" style="--x: 44%; --y: 42%; --s: 0.95; --r: -10deg; --fx: 1;"></span>
+            <span class="px-sprite deco hibiscus hib-orange" style="--x: 62%; --y: 88%; --s: 0.85; --r: 0deg; --fx: 1;"></span>
+            <span class="px-sprite deco hibiscus hib-white" style="--x: 71.5%; --y: 36%; --s: 1.05; --r: 40deg; --fx: 1;"></span>
+            <span class="px-sprite deco hibiscus hib-purple deco-extra" style="--x: 90.5%; --y: 78%; --s: 0.85; --r: 0deg; --fx: -1;"></span>
+            <span class="px-sprite deco hibiscus hib-coral" style="--x: 3.5%; --y: 22%; --s: 0.75; --r: -10deg; --fx: 1;"></span>
+            <span class="px-sprite deco hibiscus hib-red" style="--x: 84%; --y: 14%; --s: 0.85; --r: -10deg; --fx: 1;"></span>
+            <span class="px-sprite deco hibiscus hib-pink deco-extra" style="--x: 59.5%; --y: 48%; --s: 1.05; --r: 0deg; --fx: 1;"></span>
+            <span class="px-sprite deco hibiscus hib-yellow" style="--x: 29%; --y: 82%; --s: 0.75; --r: -10deg; --fx: 1;"></span>
+            <span class="px-sprite deco hibiscus hib-orange" style="--x: 18%; --y: 40%; --s: 0.95; --r: 40deg; --fx: 1;"></span>
+            <span class="px-sprite deco hibiscus hib-white deco-extra" style="--x: 97%; --y: 52%; --s: 0.75; --r: -10deg; --fx: -1;"></span>
             <span class="sparkle" style="--x: 28.9%; --y: 53.8%; --d: 0.0s;"></span>
             <span class="sparkle" style="--x: 30.3%; --y: 41.5%; --d: -0.9s;"></span>
             <span class="sparkle" style="--x: 77.7%; --y: 90.1%; --d: -1.8s;"></span>
@@ -879,62 +911,47 @@
 
                 <section class="panel-section" id="panel-certificates" data-panel="certificates" hidden>
 
-                    {% for item in certificates %}
+                    {% if certificate_folders %}
 
-                        <article class="glass-card is-hoverable certificate-card">
+                        <!-- FOLDERS: one per category. Clicking opens it (script.js §11) -->
+                        <div class="cert-folders" data-cert-folders>
+                            {% for folder in certificate_folders %}
+                                <button type="button" class="glass-card is-hoverable cert-folder" data-cert-open="{{ folder.key }}">
+                                    <span class="cert-folder-art" aria-hidden="true">
+                                        <svg class="cert-folder-icon"><use href="#icon-folder"></use></svg>
+                                    </span>
+                                    <span class="cert-folder-name">{{ folder.name }}</span>
+                                    <span class="cert-folder-count">{{ folder.items|length }} certificate{{ folder.items|length|pluralize }}</span>
+                                </button>
+                            {% endfor %}
+                        </div>
 
-                            <span class="unlock-banner">Achievement unlocked</span>
-
-                            <span class="icon-tile is-lilac">
-                                <svg class="card-icon"><use href="#icon-certificate"></use></svg>
-                            </span>
-
-                            <div class="card-main">
-
-                                <h3>{{ item.certificate_name }}</h3>
-
-                                <p class="card-organization">{{ item.issuing_organization }}</p>
-
-                                {% if item.issue_date %}
-                                    <p class="card-date">Issued {{ item.issue_date|date:"F Y" }}</p>
-                                {% endif %}
-
-                                {% if item.description %}
-                                    <div class="card-description rich-text">{{ item.description|rich_text }}</div>
-                                {% endif %}
-
-                                {% if item.certificate_url|is_image %}
-                                    <button type="button" class="certificate-preview" data-lightbox-single
-                                        data-src="{{ item.certificate_url|media_src }}"
-                                        data-caption="{{ item.certificate_name }}"
-                                        aria-label="View {{ item.certificate_name }} larger">
-                                        <img src="{{ item.certificate_url|media_src }}"
-                                             alt="{{ item.certificate_name }} certificate"
-                                             loading="lazy"
-                                             onerror="this.closest('.certificate-preview').remove()">
+                        {% for folder in certificate_folders %}
+                            <div class="cert-folder-view" data-cert-folder="{{ folder.key }}" hidden>
+                                <div class="cert-folder-bar">
+                                    <button type="button" class="project-filter cert-back" data-cert-back>
+                                        <span aria-hidden="true">&larr;</span> All folders
                                     </button>
-                                {% endif %}
-
-                                {% if item.certificate_url %}
-                                    <a
-                                        href="{{ item.certificate_url|media_src }}"
-                                        class="text-link certificate-link"
-                                        target="_blank"
-                                        rel="noopener noreferrer">
-                                        View Certificate
-                                        <svg class="external-icon"><use href="#icon-external"></use></svg>
-                                    </a>
-                                {% endif %}
-
+                                    <h3 class="cert-folder-title">
+                                        <svg class="filter-icon"><use href="#icon-folder"></use></svg>
+                                        {{ folder.name }}
+                                    </h3>
+                                </div>
+                                {% for item in folder.items %}
+                                    {% include "portfolio/_certificate_card.html" %}
+                                {% endfor %}
                             </div>
+                        {% endfor %}
 
-                        </article>
+                    {% else %}
 
-                    {% empty %}
+                        {% for item in certificates %}
+                            {% include "portfolio/_certificate_card.html" %}
+                        {% empty %}
+                            <p class="empty-message">No certificates added yet.</p>
+                        {% endfor %}
 
-                        <p class="empty-message">No certificates added yet.</p>
-
-                    {% endfor %}
+                    {% endif %}
 
                 </section>
 

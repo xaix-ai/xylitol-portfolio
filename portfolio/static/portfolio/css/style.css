@@ -1745,9 +1745,16 @@ a:focus-visible,
     border-radius: 0 0 8px 8px;
 }
 
+/* small pixel star drawn with squares (no emoji) */
 .unlock-banner::before {
-    content: "★ ";
-    color: #ffe58a;
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 2px;
+    margin: 0 8px 2px 2px;
+    vertical-align: middle;
+    background: #ffe58a;
+    box-shadow: 0 -2px #ffe58a, 0 2px #ffe58a, -2px 0 #ffe58a, 2px 0 #ffe58a;
 }
 
 .card-main {
@@ -3211,3 +3218,454 @@ a.contact-card:hover .contact-value {
     border-radius: 6px;
 }
 
+
+
+/* 24. CERTIFICATE FOLDERS (one per category; script.js §11) */
+
+.cert-folders {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 14px;
+}
+
+.cert-folder {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 18px 18px 16px;
+    text-align: left;
+}
+
+.cert-folder-art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 44px;
+    margin-bottom: 8px;
+    color: #ffffff;
+    background: #8f74c2;
+    border-radius: 6px 12px 12px 12px;
+    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.14), 0 4px 12px rgba(143, 116, 194, 0.3);
+    transition: transform 0.2s steps(3);
+}
+
+/* the little tab on top makes it read as a folder */
+.cert-folder-art::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 0;
+    width: 20px;
+    height: 8px;
+    background: #8f74c2;
+    border-radius: 4px 6px 0 0;
+}
+
+.cert-folder:nth-child(4n+2) .cert-folder-art,
+.cert-folder:nth-child(4n+2) .cert-folder-art::before { background: #f08db4; }
+.cert-folder:nth-child(4n+3) .cert-folder-art,
+.cert-folder:nth-child(4n+3) .cert-folder-art::before { background: #46bfc8; }
+.cert-folder:nth-child(4n+4) .cert-folder-art,
+.cert-folder:nth-child(4n+4) .cert-folder-art::before { background: #e3a465; }
+
+.cert-folder:hover .cert-folder-art {
+    transform: translateY(-3px) rotate(-3deg);
+}
+
+.cert-folder-icon {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.cert-folder-name {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #42647d;
+}
+
+.cert-folder-count {
+    font-family: 'Pixelify Sans', 'Poppins', sans-serif;
+    font-size: 0.8rem;
+    color: #8a7aa0;
+}
+
+.cert-folder:focus-visible {
+    outline: 3px solid #f08db4;
+    outline-offset: 2px;
+}
+
+.cert-folder-view {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    animation: section-in .3s ease;
+}
+
+.cert-folder-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.cert-folder-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Pixelify Sans', 'Poppins', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #c4628c;
+}
+
+
+/* 25. LIVE WEATHER (chip + rain/storm/fog on the beach; script.js §10) */
+
+.nav-weather {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 12px;
+    font-family: 'Pixelify Sans', 'Poppins', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 12px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    text-shadow: 1px 1px 0 rgba(160, 80, 120, 0.3);
+    white-space: nowrap;
+    cursor: default;
+}
+
+.weather-icon {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.weather-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 2s ease;
+}
+
+/* pixel rain: two layers of short streaks falling at different speeds */
+.weather-rain {
+    background-image:
+        linear-gradient(to bottom, rgba(255, 255, 255, 0) 0 78%, rgba(220, 235, 255, 0.6) 78% 100%),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0) 0 82%, rgba(220, 235, 255, 0.4) 82% 100%);
+    background-size: 2px 52px, 2px 40px;
+    -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 37px),
+                        repeating-linear-gradient(90deg, transparent 0 19px, #000 19px 21px, transparent 21px 53px);
+    mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 37px),
+                repeating-linear-gradient(90deg, transparent 0 19px, #000 19px 21px, transparent 21px 53px);
+    animation: rain-fall 0.6s linear infinite;
+}
+
+@keyframes rain-fall {
+    from { background-position: 0 0, 0 0; }
+    to   { background-position: 0 52px, 0 40px; }
+}
+
+.weather-fog {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 20%, rgba(240, 238, 246, 0.45) 60%, rgba(240, 238, 246, 0.2));
+}
+
+.weather-flash {
+    background: #ffffff;
+}
+
+.hero[data-weather="rain"] .weather-rain,
+.hero[data-weather="storm"] .weather-rain { opacity: 1; }
+.hero[data-weather="fog"] .weather-fog    { opacity: 1; }
+.hero[data-weather="storm"] .weather-flash {
+    transition: none;
+    animation: lightning 9s steps(1) infinite;
+}
+
+@keyframes lightning {
+    0%, 100% { opacity: 0; }
+    62%      { opacity: 0.55; }
+    63%      { opacity: 0; }
+    65%      { opacity: 0.35; }
+    66%      { opacity: 0; }
+}
+
+/* grey the sky a little when it is cloudy or wet */
+.hero[data-weather="cloudy"] .sky,
+.hero[data-weather="fog"] .sky   { filter: saturate(0.75) brightness(0.97); }
+.hero[data-weather="rain"] .sky,
+.hero[data-weather="storm"] .sky { filter: saturate(0.5) brightness(0.88); }
+.hero[data-weather="rain"] .sun,
+.hero[data-weather="storm"] .sun,
+.hero[data-weather="fog"] .sun   { opacity: 0.35; }
+.hero[data-weather="rain"] .cloud,
+.hero[data-weather="storm"] .cloud { filter: saturate(0.4) brightness(0.85); }
+
+@media (prefers-reduced-motion: reduce) {
+    .weather-rain { animation: none !important; opacity: 0.6; }
+    .hero[data-weather="storm"] .weather-flash { animation: none !important; opacity: 0; }
+}
+
+
+/* 26. DARK MODE (moon button in the navbar; script.js §12)
+   Turns the beach to night and the glass panels to dark glass. */
+
+.nav-mode {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 12px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: background 0.2s ease, transform 0.2s steps(3);
+}
+
+.nav-mode:hover {
+    background: rgba(255, 255, 255, 0.4);
+    transform: translateY(-2px);
+}
+
+.nav-mode .mode-sun { display: none; }
+html[data-mode="dark"] .nav-mode .mode-sun  { display: inline; }
+html[data-mode="dark"] .nav-mode .mode-moon { display: none; }
+
+html[data-mode="dark"] body { background: #1d1830; }
+
+html[data-mode="dark"] .panel-overlay { background: rgba(10, 8, 20, 0.35); }
+
+html[data-mode="dark"] .glass-panel {
+    background: rgba(32, 27, 50, 0.82);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    color: #d9d1e8;
+    scrollbar-color: rgba(240, 141, 180, 0.45) transparent;
+}
+
+html[data-mode="dark"] .panel-header {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0));
+}
+
+/* cards, chips, buttons: light glass -> dark glass */
+html[data-mode="dark"] .glass-panel :is(
+    .glass-card, .skill-card, .soft-skill, .chip, .empty-message, .social-link,
+    .project-filter:not(.is-active), .panel-close, .browser-frame, .browser-url,
+    .showcase-arrow, .showcase-expand, .profile-frame, .certificate-preview,
+    .achievement-photo, .achievement-image) {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html[data-mode="dark"] .glass-panel :is(
+    .glass-card.is-hoverable:hover, .skill-card:hover, .soft-skill:hover,
+    .social-link:hover, .project-filter:not(.is-active):hover, .panel-close:hover,
+    .showcase-arrow:hover, .showcase-expand:hover) {
+    background: rgba(255, 255, 255, 0.11);
+}
+
+/* headings and main text */
+html[data-mode="dark"] .glass-panel :is(
+    .panel-header h2, .glass-card h3, .about-name, .skill-name, .soft-skill-name,
+    .contact-card .contact-value, .social-link, .project-filter:not(.is-active),
+    .panel-close, .skills-type-heading, .cert-folder-name, .showcase-arrow, .showcase-expand) {
+    color: #f1ebf8;
+}
+
+/* muted text */
+html[data-mode="dark"] .glass-panel :is(
+    .about-description, .card-description, .card-organization, .card-subtitle,
+    .card-date, .card-eyebrow, .card-tag, .chip, .contact-intro-card p, .empty-message,
+    .info-label, .placeholder-text, .project-technologies p, .skill-description,
+    .skill-group-count, .soft-skill-description, .browser-bar, .showcase-caption,
+    .cert-folder-count, .rich-text) {
+    color: #bdb3d1;
+}
+
+html[data-mode="dark"] .glass-panel .tech-chip {
+    color: #d4c8f0;
+    background: rgba(185, 161, 214, 0.18);
+}
+
+html[data-mode="dark"] .glass-panel :is(.card-heading, .cert-folder-title,
+    a.contact-card:hover .contact-value, .social-link:hover) {
+    color: #ff9fc6;
+}
+
+html[data-mode="dark"] .glass-panel .icon-tile          { background: rgba(255, 227, 238, 0.14); color: #ff9fc6; }
+html[data-mode="dark"] .glass-panel .icon-tile.is-aqua  { background: rgba(214, 246, 241, 0.12); color: #7fe0d6; }
+html[data-mode="dark"] .glass-panel .icon-tile.is-sand  { background: rgba(255, 238, 221, 0.12); color: #f0b888; }
+html[data-mode="dark"] .glass-panel .icon-tile.is-lilac { background: rgba(238, 229, 255, 0.12); color: #c3aef0; }
+
+html[data-mode="dark"] .nav-weather,
+html[data-mode="dark"] .nav-mode,
+html[data-mode="dark"] .nav-sound,
+html[data-mode="dark"] .nav-clock {
+    text-shadow: none;
+}
+
+@media (max-width: 768px) {
+    .nav-weather {
+        margin-left: auto;
+        height: 34px;
+        padding: 0 8px;
+        font-size: 0.85rem;
+        border-radius: 10px;
+    }
+
+    .nav-weather ~ .nav-sound,
+    .nav-weather ~ .nav-mode {
+        margin-left: 0;
+    }
+
+    .nav-mode {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+    }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+    .nav-weather { margin-left: 0; height: 30px; }
+    .nav-mode    { width: 30px; height: 30px; }
+}
+
+
+/* 27. HIBISCUS (on the sand and floating on the sea)
+   Same 3px pixel grid as the shells; colours come from the hib-* classes. */
+
+.hibiscus {
+    --u: 3px;
+    width: 54px;
+    height: 54px;
+}
+
+.hibiscus::before {
+    box-shadow: 24px 6px 0 .5px var(--cd), 27px 6px 0 .5px var(--cd), 30px 6px 0 .5px var(--cd), 21px 9px 0 .5px var(--cd), 24px 9px 0 .5px var(--c), 27px 9px 0 .5px var(--cl), 30px 9px 0 .5px var(--c), 33px 9px 0 .5px var(--cd), 21px 12px 0 .5px var(--cd), 24px 12px 0 .5px var(--c), 27px 12px 0 .5px var(--cl), 30px 12px 0 .5px var(--c), 33px 12px 0 .5px var(--cd), 39px 12px 0 .5px #ffe27a, 12px 15px 0 .5px var(--cd), 15px 15px 0 .5px var(--cd), 21px 15px 0 .5px var(--cd), 24px 15px 0 .5px var(--c), 27px 15px 0 .5px var(--cl), 30px 15px 0 .5px var(--c), 33px 15px 0 .5px var(--cd), 36px 15px 0 .5px #ffe27a, 39px 15px 0 .5px #ffe27a, 42px 15px 0 .5px #ffe27a, 9px 18px 0 .5px var(--cd), 12px 18px 0 .5px var(--c), 15px 18px 0 .5px var(--c), 18px 18px 0 .5px var(--cd), 21px 18px 0 .5px var(--c), 24px 18px 0 .5px var(--c), 27px 18px 0 .5px var(--cl), 30px 18px 0 .5px var(--c), 33px 18px 0 .5px var(--c), 36px 18px 0 .5px var(--hc), 39px 18px 0 .5px var(--c), 42px 18px 0 .5px var(--c), 45px 18px 0 .5px var(--cd), 6px 21px 0 .5px var(--cd), 9px 21px 0 .5px var(--c), 12px 21px 0 .5px var(--cl), 15px 21px 0 .5px var(--cl), 18px 21px 0 .5px var(--c), 21px 21px 0 .5px var(--c), 24px 21px 0 .5px var(--hc), 27px 21px 0 .5px var(--hc), 30px 21px 0 .5px var(--hc), 33px 21px 0 .5px var(--hc), 36px 21px 0 .5px var(--c), 39px 21px 0 .5px var(--cl), 42px 21px 0 .5px var(--cl), 45px 21px 0 .5px var(--c), 48px 21px 0 .5px var(--cd), 6px 24px 0 .5px var(--cd), 9px 24px 0 .5px var(--cl), 12px 24px 0 .5px var(--cl), 15px 24px 0 .5px var(--cl), 18px 24px 0 .5px var(--cl), 21px 24px 0 .5px var(--hc), 24px 24px 0 .5px var(--hc), 27px 24px 0 .5px var(--hc), 30px 24px 0 .5px var(--hc), 33px 24px 0 .5px var(--hc), 36px 24px 0 .5px var(--cl), 39px 24px 0 .5px var(--cl), 42px 24px 0 .5px var(--cl), 45px 24px 0 .5px var(--cl), 48px 24px 0 .5px var(--cd), 9px 27px 0 .5px var(--cd), 12px 27px 0 .5px var(--c), 15px 27px 0 .5px var(--c), 18px 27px 0 .5px var(--c), 21px 27px 0 .5px var(--hc), 24px 27px 0 .5px var(--hc), 27px 27px 0 .5px var(--hc), 30px 27px 0 .5px var(--hc), 33px 27px 0 .5px var(--hc), 36px 27px 0 .5px var(--c), 39px 27px 0 .5px var(--c), 42px 27px 0 .5px var(--c), 45px 27px 0 .5px var(--cd), 12px 30px 0 .5px var(--cd), 15px 30px 0 .5px var(--c), 18px 30px 0 .5px var(--c), 21px 30px 0 .5px var(--hc), 24px 30px 0 .5px var(--hc), 27px 30px 0 .5px var(--hc), 30px 30px 0 .5px var(--hc), 33px 30px 0 .5px var(--hc), 36px 30px 0 .5px var(--c), 39px 30px 0 .5px var(--c), 42px 30px 0 .5px var(--cd), 15px 33px 0 .5px var(--cd), 18px 33px 0 .5px var(--c), 21px 33px 0 .5px var(--c), 24px 33px 0 .5px var(--hc), 27px 33px 0 .5px var(--hc), 30px 33px 0 .5px var(--hc), 33px 33px 0 .5px var(--c), 36px 33px 0 .5px var(--c), 39px 33px 0 .5px var(--cd), 12px 36px 0 .5px var(--cd), 15px 36px 0 .5px var(--c), 18px 36px 0 .5px var(--c), 21px 36px 0 .5px var(--cl), 24px 36px 0 .5px var(--c), 27px 36px 0 .5px var(--cd), 30px 36px 0 .5px var(--c), 33px 36px 0 .5px var(--cl), 36px 36px 0 .5px var(--c), 39px 36px 0 .5px var(--c), 42px 36px 0 .5px var(--cd), 12px 39px 0 .5px var(--cd), 15px 39px 0 .5px var(--c), 18px 39px 0 .5px var(--cl), 21px 39px 0 .5px var(--c), 24px 39px 0 .5px var(--cd), 30px 39px 0 .5px var(--cd), 33px 39px 0 .5px var(--c), 36px 39px 0 .5px var(--cl), 39px 39px 0 .5px var(--c), 42px 39px 0 .5px var(--cd), 12px 42px 0 .5px var(--cd), 15px 42px 0 .5px var(--c), 18px 42px 0 .5px var(--cl), 21px 42px 0 .5px var(--c), 24px 42px 0 .5px var(--cd), 30px 42px 0 .5px var(--cd), 33px 42px 0 .5px var(--c), 36px 42px 0 .5px var(--cl), 39px 42px 0 .5px var(--c), 42px 42px 0 .5px var(--cd), 15px 45px 0 .5px var(--cd), 18px 45px 0 .5px var(--cd), 21px 45px 0 .5px var(--cd), 33px 45px 0 .5px var(--cd), 36px 45px 0 .5px var(--cd), 39px 45px 0 .5px var(--cd);
+}
+
+.hib-red    { --c: #f0525f; --cd: #a8283b; --cl: #ff9aa0; --hc: #7a1630; }
+.hib-pink   { --c: #ff7eb6; --cd: #c4407f; --cl: #ffc2dc; --hc: #8e1f57; }
+.hib-yellow { --c: #ffd35c; --cd: #d39a2a; --cl: #fff0b3; --hc: #c2473a; }
+.hib-orange { --c: #ff9a4d; --cd: #c9622a; --cl: #ffd0a3; --hc: #9b2f2a; }
+.hib-white  { --c: #fff6f2; --cd: #d9b8c4; --cl: #ffffff; --hc: #d6436f; }
+.hib-purple { --c: #b98ae6; --cd: #7a52b0; --cl: #e2ccff; --hc: #5b2a7a; }
+.hib-coral  { --c: #ff8a80; --cd: #cf5050; --cl: #ffc9c2; --hc: #8a2440; }
+
+/* flowers on the water drift and bob; they sit above the wave layers */
+.sea-flowers {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+}
+
+.sea-hibiscus {
+    filter: drop-shadow(0 3px 0 rgba(20, 70, 110, 0.25));
+    animation: sea-drift var(--t, 26s) steps(26) infinite alternate;
+    animation-delay: var(--d, 0s);
+}
+
+@keyframes sea-drift {
+    0%   { translate: calc(var(--dx, 40px) * -1) 0; }
+    25%  { translate: calc(var(--dx, 40px) * -0.5) -3px; }
+    50%  { translate: 0 0; }
+    75%  { translate: calc(var(--dx, 40px) * 0.5) -3px; }
+    100% { translate: var(--dx, 40px) 0; }
+}
+
+.hero[data-theme="night"] .sea-flowers {
+    filter: brightness(.75) saturate(.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sea-hibiscus { animation: none !important; }
+}
+
+
+/* 28. TESTUDO SWIMMING + DRAGGING (script.js §6) */
+
+.turtle-companion {
+    transform-origin: 50% 100%;
+}
+
+.turtle-body {
+    cursor: grab;
+    touch-action: none;           /* lets phones drag him instead of scrolling */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.turtle-companion.is-held .turtle-body {
+    cursor: grabbing;
+}
+
+.turtle-companion.is-held .turtle-art {
+    rotate: -8deg;
+    filter: drop-shadow(0 14px 0 rgba(60, 50, 70, 0.18));
+}
+
+.turtle-companion.is-held .turtle-art,
+.turtle-companion.is-held .turtle-frame-a,
+.turtle-companion.is-held .turtle-frame-b {
+    animation-duration: 0.28s;    /* legs wiggle faster while he's held */
+}
+
+/* in the water only his shell and head show above the surface */
+.turtle-companion.is-swimming .turtle-art {
+    clip-path: inset(0 0 38% 0);
+    animation: swim-bob 1.6s steps(2) infinite;
+}
+
+.turtle-companion.is-swimming .turtle-body::after {
+    content: "";
+    position: absolute;
+    left: -10px;
+    right: -10px;
+    top: 57%;
+    height: 4px;
+    background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.85) 0 12px, transparent 12px 20px);
+    box-shadow: 0 4px 0 rgba(255, 255, 255, 0.25);
+    animation: ripple-slide 0.8s steps(2) infinite;
+    pointer-events: none;
+}
+
+@keyframes swim-bob {
+    0%, 100% { translate: 0 0; }
+    50%      { translate: 0 -3px; }
+}
+
+@keyframes ripple-slide {
+    from { background-position: 0 0; }
+    to   { background-position: 20px 0; }
+}
+
+.hero.is-panel-open .turtle-companion.is-lifted {
+    z-index: 20;
+}

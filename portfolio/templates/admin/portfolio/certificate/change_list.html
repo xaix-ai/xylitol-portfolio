@@ -1,0 +1,13 @@
+{% extends "admin/change_list.html" %}
+
+{% block content %}
+    <p class="help" style="margin: 0 0 12px;">
+        <b>Organizing folders:</b> type a folder name in the <b>Folder</b> column and press <b>Save</b>,
+        or tick certificates, choose <b>Move selected certificates to a folder</b> from Action and press Go.
+        Use the <b>folder</b> filter on the right to see one folder at a time.
+    </p>
+    {{ block.super }}
+    <datalist id="certificate-folders">
+        {% for name in certificate_folders %}<option value="{{ name }}">{% endfor %}
+    </datalist>
+{% endblock %}

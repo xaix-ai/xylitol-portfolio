@@ -1,5 +1,8 @@
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.contrib.admin import helpers
+from django.db.models import Q
+from django.template.response import TemplateResponse
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
@@ -378,26 +381,168 @@ class EducationalBackgroundAdmin(admin.ModelAdmin):
     ordering = ("-start_date",)
 
 
-class CertificateForm(forms.ModelForm):
+def certificate_folders():
+    """Folder names in use, A-Z (empty = not in a folder, shown as 'Other')."""
+    return list(
+        Certificate.objects.exclude(category__isnull=True).exclude(category="")
+        .values_list("category", flat=True).distinct().order_by("category")
+    )
+
+
+FOLDER_HELP = (
+    "Folder this certificate goes in on the site, e.g. <b>Data Analytics</b> or "
+    "<b>Web Development</b>. Pick one from the suggestions or type a new name to make a "
+    "new folder. Leave empty to put it in <b>Other</b>."
+)
+
+
+class FolderNameMixin:
+    def clean_category(self):
+        # " data analytics " and "Data Analytics" should land in the same folder
+        name = " ".join((self.cleaned_data.get("category") or "").split())
+        for existing in certificate_folders():
+            if existing.lower() == name.lower():
+                return existing
+        return name or None
+
+
+class CertificateListForm(FolderNameMixin, forms.ModelForm):
+    """The small form behind the editable Folder column in the list."""
+
+
+class CertificateForm(FolderNameMixin, forms.ModelForm):
     class Meta:
         model = Certificate
         fields = "__all__"
-        widgets = {"certificate_url": forms.TextInput(attrs={"size": 70})}
+        widgets = {
+            "certificate_url": forms.TextInput(attrs={"size": 70}),
+            "category": forms.TextInput(attrs={"list": "certificate-folders", "autocomplete": "off"}),
+        }
         help_texts = {
             "certificate_url": "A picture of the certificate shows a preview on the site: "
                                + IMAGE_HELP.format(folder="certificates")
                                + " Any other link (e.g. a Coursera verify page or PDF) shows a "
                                  "'View Certificate' button only.",
+            "category": FOLDER_HELP,
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # the suggestions list for the Folder box
+        field = self.fields["category"]
+        field.help_text += "<datalist id='certificate-folders'>" + "".join(
+            format_html("<option value='{}'>", name) for name in certificate_folders()
+        ) + "</datalist>"
+
+
+
+class FolderFilter(admin.SimpleListFilter):
+    title = "folder"
+    parameter_name = "folder"
+
+    def lookups(self, request, model_admin):
+        counts = {}
+        for name in Certificate.objects.values_list("category", flat=True):
+            key = (name or "").strip()
+            counts[key] = counts.get(key, 0) + 1
+        options = [(name, f"{name} ({counts[name]})") for name in sorted(k for k in counts if k)]
+        if counts.get(""):
+            options.append(("__none__", f"Not in a folder ({counts['']})"))
+        return options
+
+    def queryset(self, request, queryset):
+        value = self.value()
+        if value == "__none__":
+            return queryset.filter(Q(category__isnull=True) | Q(category=""))
+        if value:
+            return queryset.filter(category=value)
+        return queryset
+
+
+class MoveToFolderForm(forms.Form):
+    existing = forms.ChoiceField(label="Move into folder", required=False)
+    new_name = forms.CharField(
+        label="...or make a new folder", required=False, max_length=100,
+        widget=forms.TextInput(attrs={"placeholder": "e.g. Data Analytics", "size": 40}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["existing"].choices = [("", "Choose a folder")] + [
+            (name, name) for name in certificate_folders()
+        ]
+
+    def clean(self):
+        data = super().clean()
+        new_name = " ".join((data.get("new_name") or "").split())
+        if not new_name and not data.get("existing"):
+            raise forms.ValidationError("Pick a folder or type a new folder name.")
+        name = new_name or data["existing"]
+        for existing in certificate_folders():   # reuse the existing spelling
+            if existing.lower() == name.lower():
+                name = existing
+        data["folder"] = name
+        return data
 
 
 @admin.register(Certificate)
 class CertificateAdmin(admin.ModelAdmin):
     form = CertificateForm
-    list_display = ("certificate_name", "thumbnail", "issuing_organization", "issue_date")
-    search_fields = ("certificate_name", "issuing_organization")
-    ordering = ("-issue_date",)
+    list_display = ("certificate_name", "category", "thumbnail", "issuing_organization", "issue_date")
+    # type a folder name straight into the list, then press Save at the bottom
+    list_editable = ("category",)
+    list_filter = (FolderFilter,)
+    search_fields = ("certificate_name", "issuing_organization", "category")
+    ordering = ("category", "-issue_date")
     readonly_fields = ("certificate_preview",)
+    actions = ("move_to_folder", "remove_from_folder")
+    fieldsets = (
+        (None, {"fields": ("user", "certificate_name", "category")}),
+        ("Details", {"fields": ("issuing_organization", "issue_date", "description")}),
+        ("Picture or link", {"fields": ("certificate_url", "certificate_preview")}),
+    )
+
+    def get_changelist_form(self, request, **kwargs):
+        kwargs.setdefault("widgets", {})["category"] = forms.TextInput(
+            attrs={"list": "certificate-folders", "autocomplete": "off", "size": 22,
+                   "placeholder": "Other"}
+        )
+        kwargs.setdefault("form", CertificateListForm)
+        return super().get_changelist_form(request, **kwargs)
+
+    def changelist_view(self, request, extra_context=None):
+        extra_context = {**(extra_context or {}), "certificate_folders": certificate_folders()}
+        return super().changelist_view(request, extra_context=extra_context)
+
+    @admin.action(description="Move selected certificates to a folder")
+    def move_to_folder(self, request, queryset):
+        if "apply" in request.POST:
+            form = MoveToFolderForm(request.POST)
+            if form.is_valid():
+                folder = form.cleaned_data["folder"]
+                count = queryset.update(category=folder)
+                self.message_user(
+                    request, f"Moved {count} certificate{'s' if count != 1 else ''} to \"{folder}\".",
+                    messages.SUCCESS,
+                )
+                return None
+        else:
+            form = MoveToFolderForm()
+
+        return TemplateResponse(request, "admin/portfolio/certificate/move_to_folder.html", {
+            **self.admin_site.each_context(request),
+            "title": "Move certificates to a folder",
+            "opts": self.model._meta,
+            "form": form,
+            "certificates": queryset,
+            "action_checkbox_name": helpers.ACTION_CHECKBOX_NAME,
+        })
+
+    @admin.action(description="Take selected certificates out of their folder (back to Other)")
+    def remove_from_folder(self, request, queryset):
+        count = queryset.update(category=None)
+        self.message_user(request, f"{count} certificate{'s' if count != 1 else ''} moved to Other.",
+                          messages.SUCCESS)
 
     @admin.display(description="Preview")
     def thumbnail(self, obj):

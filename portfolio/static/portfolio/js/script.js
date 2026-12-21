@@ -196,7 +196,9 @@
 
         let theme;
 
-        if (hour >= 5 && hour < 8) {
+        if (document.documentElement.dataset.mode === "dark") {
+            theme = "night"; // dark mode keeps the beach at night (§12)
+        } else if (hour >= 5 && hour < 8) {
             theme = "dawn";
         } else if (hour >= 8 && hour < 16) {
             theme = "day";
@@ -279,10 +281,35 @@
     let introTimer = null;
     let currentSection = "home";
 
-    function testudoSays(section) {
-        if (!dialogue || !dialogueText) return;
+    // tips about everything on the site; clicking Testudo again goes through them
+    const TESTUDO_TIPS = [
+        "Drag me anywhere! Drop me in the sea and I'll go for a swim.",
+        "Click the greeting up top to hear it in another language!",
+        "See the little weather chip? That's the real weather in Manila right now.",
+        "Tap the moon button for dark mode. I love the beach at night!",
+        "Turn on the speaker button for beach sounds: waves, gulls, and crickets at night.",
+        "The beach follows the time in the Philippines: dawn, day, sunset and night.",
+        "The bookmarks on the left open Experience, Education, Certificates and Achievements.",
+        "In Projects, the filter buttons show one kind of project at a time.",
+        "Click a project's screenshots to see them bigger!",
+        "Her certificates are sorted into folders. Open one to peek inside!",
+        "Spot all the hibiscus? Some are floating out on the sea too!",
+        "Want to reach her? The Contact panel has all her links."
+    ];
 
-        const line = TESTUDO_LINES[section] || TESTUDO_LINES.home;
+    function contextLine() {
+        if (turtle && turtle.classList.contains("is-swimming")) return "Wheee! The water's perfect today. Drag me back whenever you like!";
+        const weather = beach && beach.dataset.weather;
+        if (weather === "rain" || weather === "storm") return "It's raining in Manila right now... good thing I carry my own roof!";
+        if (beach && beach.dataset.theme === "night") return "Shh... the stars are out. Isn't the beach pretty at night?";
+        return null;
+    }
+
+    let tipIndex = 0;
+    let lastClickSection = null;
+
+    function testudoSay(line) {
+        if (!dialogue || !dialogueText) return;
 
         clearTimeout(dialogueTimer);
         clearTimeout(introTimer);
@@ -300,8 +327,30 @@
         }, DIALOGUE_DURATION);
     }
 
+    function testudoSays(section) {
+        testudoSay(TESTUDO_LINES[section] || TESTUDO_LINES.home);
+    }
+
+    // first click in a section: that section's line (or something about the moment);
+    // every click after that: the next tip
+    function testudoClicked() {
+        if (lastClickSection !== currentSection) {
+            lastClickSection = currentSection;
+            const context = currentSection === "home" ? contextLine() : null;
+            testudoSay(context || TESTUDO_LINES[currentSection] || TESTUDO_LINES.home);
+            return;
+        }
+        testudoSay(TESTUDO_TIPS[tipIndex]);
+        tipIndex = (tipIndex + 1) % TESTUDO_TIPS.length;
+    }
+
+    let justDragged = false;
+
     if (turtleBody) {
-        turtleBody.addEventListener("click", () => testudoSays(currentSection));
+        turtleBody.addEventListener("click", () => {
+            if (justDragged) { justDragged = false; return; } // that was a drag, not a click
+            testudoClicked();
+        });
     }
 
 
@@ -476,20 +525,36 @@
     }
 
 
-    /* 6. TESTUDO WALKING 
-       One lightweight requestAnimationFrame loop that only moves a transform.
-       It pauses by itself when the tab is hidden. */
+    /* 6. TESTUDO: WALKING, SWIMMING, DRAGGING
+       One requestAnimationFrame loop moves a transform. On the sand he walks;
+       now and then he wanders into the sea for a swim. Anyone can pick him up
+       and drop him on the sand or in the water. Pauses when the tab is hidden. */
 
-    const WALK_SPEED = 26;      // px per second
+    const WALK_SPEED = 26;      // px per second on sand
+    const SWIM_SPEED = 38;      // px per second in water
+    const TRAVEL_SPEED = 34;    // px per second walking up/down the beach
     const PAUSE_AT_EDGE = 1600; // ms Testudo stops to look around before turning
+    const SWIM_TIME = [16000, 26000];
+
+    const sandEl = document.querySelector(".sand");
+    const oceanEl = document.querySelector(".ocean");
 
     let x = 0;
+    let lift = 0;               // px above his starting spot on the sand
+    let liftTarget = 0;
     let direction = 1;
     let minX = 0;
     let maxX = 0;
     let pausedUntil = 0;
     let lastTime = 0;
     let walking = false;
+    let mode = "walk";          // walk | swim | travel | held
+    let modeAfterTravel = "walk";
+    let swimUntil = 0;
+    let turnsSinceSwim = 0;
+
+    // scene landmarks, measured in px from the top of the beach
+    const scene = { baseBottom: 0, horizon: 0, sandTop: 0, swimHigh: 0, swimLow: 0 };
 
     function measureBounds() {
         if (!turtle || !beach) return;
@@ -501,12 +566,35 @@
         minX = sideMargin;
         maxX = Math.max(minX, beachWidth - turtleWidth - sideMargin);
         x = Math.min(Math.max(x, minX), maxX);
+
+        scene.baseBottom = turtle.offsetTop + turtle.offsetHeight;
+        scene.horizon = oceanEl ? oceanEl.offsetTop : beach.clientHeight * 0.46;
+        scene.sandTop = sandEl ? sandEl.offsetTop : beach.clientHeight * 0.7;
+        const water = scene.sandTop - scene.horizon;
+        scene.swimHigh = scene.horizon + water * 0.45;  // farthest out he swims
+        scene.swimLow = scene.sandTop + 4;              // just past the shoreline
+        lift = Math.min(lift, scene.baseBottom - scene.horizon - 10);
+    }
+
+    const bottomY = () => scene.baseBottom - lift;
+    const isWater = (y) => y < scene.sandTop + 18;
+    const liftFor = (y) => scene.baseBottom - y;
+
+    // farther away = smaller
+    function depthScale() {
+        const span = scene.baseBottom - scene.horizon;
+        if (span <= 0) return 1;
+        const t = Math.min(Math.max((bottomY() - scene.horizon) / span, 0), 1);
+        return 0.55 + 0.45 * t;
     }
 
     function placeTurtle() {
         // snap to 2px steps so the pixel art stays crisp
-        const snapped = Math.round(x / 2) * 2;
-        turtle.style.transform = `translate3d(${snapped}px, 0, 0)`;
+        const sx = Math.round(x / 2) * 2;
+        const sy = Math.round(lift / 2) * 2;
+        turtle.style.transform = `translate3d(${sx}px, ${-sy}px, 0) scale(${depthScale().toFixed(3)})`;
+        // up the beach or out at sea he'd sit on top of an open panel; the CSS tucks him behind it
+        turtle.classList.toggle("is-lifted", lift > 40);
 
         // keep the speech bubble on screen: point it left on the right half
         if (dialogue) {
@@ -520,22 +608,66 @@
         turtle.classList.toggle("is-walking", isWalking);
     }
 
+    function setMode(next) {
+        mode = next;
+        turtle.classList.toggle("is-swimming", next === "swim");
+        turtle.classList.toggle("is-held", next === "held");
+    }
+
+    function travelTo(targetLift, then) {
+        liftTarget = targetLift;
+        modeAfterTravel = then;
+        setMode("travel");
+    }
+
+    function startSwim(time) {
+        setMode("swim");
+        swimUntil = time + SWIM_TIME[0] + Math.random() * (SWIM_TIME[1] - SWIM_TIME[0]);
+        turnsSinceSwim = 0;
+    }
+
     function step(time) {
         if (!lastTime) lastTime = time;
         const dt = Math.min(time - lastTime, 100) / 1000;
         lastTime = time;
 
-        if (time < pausedUntil) {
+        if (mode === "held") {
+            // the pointer moves him; nothing to do here
+        } else if (mode === "travel") {
+            setWalking(true);
+            const gap = liftTarget - lift;
+            const move = TRAVEL_SPEED * dt;
+            lift = Math.abs(gap) <= move ? liftTarget : lift + Math.sign(gap) * move;
+            turtle.classList.toggle("is-swimming", isWater(bottomY()));
+            if (lift === liftTarget) {
+                if (modeAfterTravel === "swim") startSwim(time);
+                else setMode("walk");
+                pausedUntil = time + 600;
+            }
+            placeTurtle();
+        } else if (time < pausedUntil) {
             setWalking(false);
         } else {
             setWalking(true);
-            x += direction * WALK_SPEED * dt;
+            x += direction * (mode === "swim" ? SWIM_SPEED : WALK_SPEED) * dt;
 
             if (x >= maxX || x <= minX) {
                 x = Math.min(Math.max(x, minX), maxX);
                 direction *= -1;
                 pausedUntil = time + PAUSE_AT_EDGE;
                 turtle.classList.toggle("is-facing-left", direction < 0);
+                turnsSinceSwim += 1;
+
+                // every so often he fancies a swim
+                if (mode === "walk" && turnsSinceSwim >= 2 && Math.random() < 0.5) {
+                    const lane = scene.swimHigh + Math.random() * (scene.swimLow - scene.swimHigh);
+                    travelTo(liftFor(lane), "swim");
+                }
+            }
+
+            // swim's over: back to the sand
+            if (mode === "swim" && time > swimUntil) {
+                travelTo(0, "walk");
             }
 
             placeTurtle();
@@ -544,19 +676,97 @@
         requestAnimationFrame(step);
     }
 
+
+    /* dragging: press and move to pick him up, let go to drop him */
+
+    let drag = null;
+
+    function onPointerDown(event) {
+        if (event.button !== 0) return;
+        const box = turtle.getBoundingClientRect();
+        drag = {
+            id: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            // where on Testudo they grabbed, from his bottom-left corner
+            grabX: event.clientX - box.left,
+            grabFromBottom: box.bottom - event.clientY,
+            moved: false
+        };
+        turtleBody.setPointerCapture(event.pointerId);
+    }
+
+    function onPointerMove(event) {
+        if (!drag || event.pointerId !== drag.id) return;
+
+        if (!drag.moved) {
+            if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
+            drag.moved = true;
+            setMode("held");
+            setWalking(true);
+            testudoSay(Math.random() < 0.5 ? "Whoa! Up we go!" : "Hey! Where are we going?");
+        }
+
+        const beachBox = beach.getBoundingClientRect();
+        const maxLift = scene.baseBottom - scene.horizon - 8;
+        x = Math.min(Math.max(event.clientX - beachBox.left - drag.grabX, minX), maxX);
+        lift = Math.min(Math.max(liftFor(event.clientY - beachBox.top + drag.grabFromBottom), 0), maxLift);
+        turtle.classList.toggle("is-swimming", isWater(bottomY()));
+        placeTurtle();
+    }
+
+    function onPointerUp(event) {
+        if (!drag || event.pointerId !== drag.id) return;
+        const wasDrag = drag.moved;
+        drag = null;
+        if (!wasDrag) return; // a plain click: the click handler talks
+
+        justDragged = true;
+        setTimeout(() => { justDragged = false; }, 50);
+        lastTime = 0;
+
+        if (isWater(bottomY())) {
+            // let go too far out? he paddles to his swimming lane
+            const lane = Math.min(Math.max(bottomY(), scene.swimHigh), scene.swimLow);
+            liftTarget = liftFor(lane);
+            if (Math.abs(liftTarget - lift) > 2) travelTo(liftTarget, "swim");
+            else startSwim(performance.now());
+            testudoSay("Splash! Time for a swim!");
+        } else {
+            setMode("walk");
+            testudoSay("Thanks for the lift!");
+        }
+        pausedUntil = performance.now() + 900;
+        placeTurtle();
+    }
+
     if (turtle) {
         measureBounds();
         x = minX + (maxX - minX) * 0.18;
         placeTurtle();
 
+        turtleBody.addEventListener("pointerdown", onPointerDown);
+        turtleBody.addEventListener("pointermove", onPointerMove);
+        turtleBody.addEventListener("pointerup", onPointerUp);
+        turtleBody.addEventListener("pointercancel", onPointerUp);
+
         if (!prefersReducedMotion.matches) {
             requestAnimationFrame(step);
+        } else {
+            // no wandering, but dragging still works: keep the loop for drops into the sea
+            const still = () => { if (mode === "travel") { lift = liftTarget; setMode(modeAfterTravel); placeTurtle(); } requestAnimationFrame(still); };
+            requestAnimationFrame(still);
         }
 
         let resizeTimer = null;
         window.addEventListener("resize", () => {
             clearTimeout(resizeTimer);
             resizeTimer = setTimeout(() => {
+                const wasLift = lift;
+                lift = 0;
+                turtle.style.transform = "none";
+                measureBounds();
+                lift = wasLift;
                 measureBounds();
                 placeTurtle();
             }, 120);
@@ -575,7 +785,7 @@
          day    – waves + light breeze
          sunset – slower, warmer waves + breeze
          night  – calm waves + crickets
-       Browsers only allow sound after a click, so it starts from the 🔈 button.
+       Browsers only allow sound after a click, so it starts from the speaker button.
        The soundscape follows the beach theme automatically. */
 
     const SOUND_KEY = "beach-sound";
@@ -1160,6 +1370,162 @@
             if (filterEmpty) filterEmpty.hidden = shown > 0;
         });
     });
+
+
+    /* 10. LIVE WEATHER
+       Real weather where the clock is (Philippines), from Open-Meteo (free, no key).
+       Shows a chip in the navbar and adds rain / storm / fog to the beach.
+       Change WEATHER_PLACE to show another city. */
+
+    const WEATHER_PLACE = { name: "Manila", lat: 14.5995, lon: 120.9842 };
+    const WEATHER_REFRESH = 15 * 60 * 1000;
+
+    const WEATHER_ICONS = {
+        clear:  '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+        night:  '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+        cloudy: '<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/>',
+        rain:   '<path d="M7 14h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
+        storm:  '<path d="M7 14h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 14z"/><path d="m12 14-2 4h4l-2 4"/>',
+        fog:    '<path d="M4 9h16M6 13h12M4 17h16"/>'
+    };
+
+    // WMO weather codes -> what the beach shows
+    function weatherKind(code) {
+        if (code === 0 || code === 1) return "clear";
+        if (code === 2 || code === 3) return "cloudy";
+        if (code === 45 || code === 48) return "fog";
+        if (code >= 95) return "storm";
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+        return "cloudy";
+    }
+
+    const WEATHER_WORDS = {
+        clear: "Clear", cloudy: "Cloudy", fog: "Foggy", rain: "Rainy", storm: "Thunderstorm"
+    };
+
+    if (beach && navbar) {
+        ["weather-rain", "weather-fog", "weather-flash"].forEach((name) => {
+            const layer = document.createElement("div");
+            layer.className = "weather-layer " + name;
+            layer.setAttribute("aria-hidden", "true");
+            beach.appendChild(layer);
+        });
+
+        const chip = document.createElement("span");
+        chip.className = "nav-weather";
+        chip.hidden = true; // stays hidden until the first reading arrives
+        chip.setAttribute("role", "status");
+        navbar.insertBefore(chip, navbar.querySelector(".nav-sound") || clock || null);
+
+        const loadWeather = () => {
+            const url = "https://api.open-meteo.com/v1/forecast" +
+                "?latitude=" + WEATHER_PLACE.lat + "&longitude=" + WEATHER_PLACE.lon +
+                "&current=temperature_2m,weather_code,is_day&timezone=auto";
+
+            fetch(url)
+                .then((response) => response.ok ? response.json() : Promise.reject(response.status))
+                .then((data) => {
+                    const now = data.current;
+                    const kind = weatherKind(now.weather_code);
+                    const temp = Math.round(now.temperature_2m);
+                    const icon = kind === "clear" && !now.is_day ? "night" : kind;
+                    const label = WEATHER_PLACE.name + ": " + WEATHER_WORDS[kind] + ", " + temp + "°C";
+
+                    beach.dataset.weather = kind;
+                    chip.innerHTML =
+                        '<svg class="weather-icon" viewBox="0 0 24 24" aria-hidden="true">' + WEATHER_ICONS[icon] + "</svg>" +
+                        "<span>" + temp + "°</span>";
+                    chip.title = label;
+                    chip.setAttribute("aria-label", "Weather in " + label);
+                    chip.hidden = false;
+                })
+                .catch(() => { /* offline or blocked: the beach just stays as it is */ });
+        };
+
+        loadWeather();
+        setInterval(() => { if (!document.hidden) loadWeather(); }, WEATHER_REFRESH);
+    }
+
+
+    /* 11. CERTIFICATE FOLDERS
+       One folder per category; clicking opens it, "All folders" goes back. */
+
+    const certFolders = document.querySelector("[data-cert-folders]");
+
+    if (certFolders) {
+        const folderViews = document.querySelectorAll("[data-cert-folder]");
+
+        const showFolder = (key) => {
+            certFolders.hidden = Boolean(key);
+            folderViews.forEach((view) => {
+                view.hidden = view.dataset.certFolder !== key;
+            });
+            if (panelContent) panelContent.scrollTop = 0;
+        };
+
+        certFolders.addEventListener("click", (event) => {
+            const button = event.target.closest("[data-cert-open]");
+            if (!button) return;
+            showFolder(button.dataset.certOpen);
+            const back = document.querySelector('[data-cert-folder="' + button.dataset.certOpen + '"] [data-cert-back]');
+            if (back) back.focus();
+        });
+
+        document.querySelectorAll("[data-cert-back]").forEach((back) => {
+            back.addEventListener("click", () => {
+                const key = back.closest("[data-cert-folder]").dataset.certFolder;
+                showFolder(null);
+                const folder = certFolders.querySelector('[data-cert-open="' + key + '"]');
+                if (folder) folder.focus();
+            });
+        });
+    }
+
+
+    /* 12. DARK MODE
+       Moon button in the navbar. Remembers the choice; until one is made it
+       follows the device's setting. The <head> sets it early to avoid a flash. */
+
+    const MODE_KEY = "xk-color-mode";
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function savedMode() {
+        try { return localStorage.getItem(MODE_KEY); } catch (e) { return null; }
+    }
+
+    function applyMode(dark) {
+        document.documentElement.dataset.mode = dark ? "dark" : "light";
+        modeButton.setAttribute("aria-pressed", dark ? "true" : "false");
+        modeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+        modeButton.title = dark ? "Light mode" : "Dark mode";
+        updateBeachTheme();
+    }
+
+    const modeButton = document.createElement("button");
+    modeButton.type = "button";
+    modeButton.className = "nav-mode";
+    modeButton.innerHTML =
+        '<svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+            '<path class="mode-moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>' +
+            '<g class="mode-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>' +
+        "</svg>";
+
+    if (navbar) {
+        navbar.insertBefore(modeButton, navbar.querySelector(".nav-sound") || clock || null);
+
+        modeButton.addEventListener("click", () => {
+            const dark = document.documentElement.dataset.mode !== "dark";
+            try { localStorage.setItem(MODE_KEY, dark ? "dark" : "light"); } catch (e) { /* private mode */ }
+            applyMode(dark);
+        });
+
+        systemDark.addEventListener("change", (event) => {
+            if (!savedMode()) applyMode(event.matches);
+        });
+
+        const saved = savedMode();
+        applyMode(saved ? saved === "dark" : systemDark.matches);
+    }
 
 
 })();

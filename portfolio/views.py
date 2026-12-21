@@ -90,6 +90,20 @@ def home(request):
             .order_by(F("issue_date").desc(nulls_last=True))
         )
 
+        # certificate folders: one per category, "Other" last for the rest.
+        # Only used once at least one certificate has a category.
+        groups = {}
+        for item in certificates:
+            name = (item.category or "").strip()
+            groups.setdefault(name, []).append(item)
+        if any(groups):
+            certificate_folders = [
+                {"name": name or "Other", "key": slug_key(name or "Other"), "items": items}
+                for name, items in sorted(groups.items(), key=lambda g: (g[0] == "", g[0].lower()))
+            ]
+        else:
+            certificate_folders = []
+
         achievements = (
             Achievement.objects
             .filter(user=user)
@@ -112,6 +126,7 @@ def home(request):
         experiences = Experience.objects.none()
         education = EducationalBackground.objects.none()
         certificates = Certificate.objects.none()
+        certificate_folders = []
         achievements = Achievement.objects.none()
         social_links = SocialLink.objects.none()
 
@@ -131,6 +146,7 @@ def home(request):
         "experiences": experiences,
         "education": education,
         "certificates": certificates,
+        "certificate_folders": certificate_folders,
         "achievements": achievements,
         "contact": contact,
         "cf_analytics_token": "" if settings.DEBUG else settings.CLOUDFLARE_ANALYTICS_TOKEN,

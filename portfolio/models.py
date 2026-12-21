@@ -108,6 +108,8 @@ class Certificate(models.Model):
     certificate_id = models.AutoField(primary_key=True)
     user = models.ForeignKey(User, on_delete=models.DO_NOTHING, db_column='user_id')
     certificate_name = models.CharField(max_length=255)
+    # certificates with the same category share a folder on the site
+    category = models.CharField("Folder", max_length=100, null=True, blank=True)
     issuing_organization = models.CharField(max_length=150, null=True, blank=True)
     issue_date = models.DateField(null=True, blank=True)
     description = models.TextField(null=True, blank=True)
