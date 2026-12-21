@@ -46,6 +46,9 @@ if RENDER_EXTERNAL_HOSTNAME:
 
 CSRF_TRUSTED_ORIGINS = [f'https://{h}' for h in ALLOWED_HOSTS if h not in ('localhost', '127.0.0.1')]
 
+# Optional: Cloudflare Web Analytics token. Leave unset to turn analytics off.
+CLOUDFLARE_ANALYTICS_TOKEN = os.getenv('CLOUDFLARE_ANALYTICS_TOKEN', '')
+
 
 # Application definition
 
