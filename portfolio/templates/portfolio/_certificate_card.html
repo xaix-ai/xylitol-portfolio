@@ -34,7 +34,7 @@
             </button>
         {% endif %}
 
-        {% if item.certificate_url %}
+        {% if item.certificate_url and not item.certificate_url|is_image %}
             <a
                 href="{{ item.certificate_url|media_src }}"
                 class="text-link certificate-link"

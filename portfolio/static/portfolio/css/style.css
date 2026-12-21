@@ -3658,3 +3658,41 @@ html[data-mode="dark"] .nav-clock {
 .hero.is-panel-open .turtle-companion.is-lifted {
     z-index: 20;
 }
+
+
+/* 29. FALLBACK FOR BROWSERS WITHOUT color-mix()
+   Older Safari/Chrome drop any background that uses color-mix(), which left
+   the sea as one flat colour. Give them solid layer colours instead. */
+
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+    .ocean-back     { background: linear-gradient(180deg, var(--sea-far), var(--sea-deep) 24px); }
+    .ocean-middle   { background: linear-gradient(180deg, var(--sea-deep), var(--sea-mid) 28px); }
+    .ocean-front    { background: linear-gradient(180deg, var(--sea-mid), var(--sea-shallow) 28px); }
+    .ocean-shallows { background: linear-gradient(180deg, var(--sea-shallow), var(--sea-shore) 22px); }
+    .wet-sand       { background: var(--sand-wet); }
+    .sand-texture   { --k4: var(--sand-dark); --k5: var(--sand-light); }
+    .greeting       { text-shadow: 0 3px 0 rgba(0, 0, 0, 0.18), 0 6px 22px rgba(0, 0, 0, 0.15); }
+    .swash-water    { background: linear-gradient(180deg, transparent 0, var(--sea-shore) 36px, var(--sea-shore) 100%); }
+}
+
+
+/* 30. DRAGGABLE PANEL (script.js §13): grab the title bar to move it */
+
+.panel-header {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.panel-header .panel-close {
+    cursor: pointer;
+}
+
+.glass-panel.is-dragging {
+    box-shadow: 0 30px 80px rgba(92, 75, 107, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.glass-panel.is-dragging .panel-header {
+    cursor: grabbing;
+}

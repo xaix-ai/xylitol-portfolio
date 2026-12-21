@@ -479,10 +479,13 @@
         closeButton.addEventListener("click", () => closePanel());
     }
 
+    let panelDragEnded = 0; // set by the panel dragging in §13
+
     if (overlay) {
-        // click on the dimmed area (not the panel) closes it
+        // click on the dimmed area (not the panel) closes it,
+        // but not right after letting go of a dragged panel
         overlay.addEventListener("click", (event) => {
-            if (event.target === overlay) closePanel();
+            if (event.target === overlay && Date.now() - panelDragEnded > 300) closePanel();
         });
     }
 
@@ -573,7 +576,7 @@
         const water = scene.sandTop - scene.horizon;
         scene.swimHigh = scene.horizon + water * 0.45;  // farthest out he swims
         scene.swimLow = scene.sandTop + 4;              // just past the shoreline
-        lift = Math.min(lift, scene.baseBottom - scene.horizon - 10);
+        lift = Math.min(lift, scene.baseBottom - scene.horizon - 40);
     }
 
     const bottomY = () => scene.baseBottom - lift;
@@ -708,7 +711,9 @@
         }
 
         const beachBox = beach.getBoundingClientRect();
-        const maxLift = scene.baseBottom - scene.horizon - 8;
+        // the sky is off limits: his feet stop a little below the horizon,
+        // so even out at sea all of him stays in the water
+        const maxLift = scene.baseBottom - (scene.horizon + Math.max(70, (scene.sandTop - scene.horizon) * 0.3));
         x = Math.min(Math.max(event.clientX - beachBox.left - drag.grabX, minX), maxX);
         lift = Math.min(Math.max(liftFor(event.clientY - beachBox.top + drag.grabFromBottom), 0), maxLift);
         turtle.classList.toggle("is-swimming", isWater(bottomY()));
@@ -1525,6 +1530,74 @@
 
         const saved = savedMode();
         applyMode(saved ? saved === "dark" : systemDark.matches);
+    }
+
+
+    /* 13. DRAGGABLE PANEL
+       Grab the panel by its title bar and move it anywhere. Double-click the
+       title bar to put it back in the middle. It recentres when it closes. */
+
+    const panelHeader = panel && panel.querySelector(".panel-header");
+
+    if (panel && panelHeader && overlay) {
+        let offsetX = 0;
+        let offsetY = 0;
+        let held = null;
+
+        const applyOffset = () => {
+            panel.style.translate = offsetX || offsetY ? `${offsetX}px ${offsetY}px` : "";
+        };
+
+        const resetPanel = () => {
+            offsetX = 0;
+            offsetY = 0;
+            applyOffset();
+        };
+
+        // keep at least the title bar on screen so it can always be grabbed back
+        const clampOffset = () => {
+            const box = panel.getBoundingClientRect();
+            const baseLeft = box.left - offsetX;
+            const baseTop = box.top - offsetY;
+            const keep = 120;
+            offsetX = Math.min(Math.max(offsetX, keep - baseLeft - box.width), window.innerWidth - keep - baseLeft);
+            offsetY = Math.min(Math.max(offsetY, -baseTop), window.innerHeight - 64 - baseTop);
+        };
+
+        panelHeader.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0 || event.target.closest("button, a")) return;
+            held = { id: event.pointerId, x: event.clientX - offsetX, y: event.clientY - offsetY };
+            panelHeader.setPointerCapture(event.pointerId);
+            panel.classList.add("is-dragging");
+            event.preventDefault();
+        });
+
+        panelHeader.addEventListener("pointermove", (event) => {
+            if (!held || event.pointerId !== held.id) return;
+            offsetX = event.clientX - held.x;
+            offsetY = event.clientY - held.y;
+            clampOffset();
+            applyOffset();
+        });
+
+        const letGo = (event) => {
+            if (!held || event.pointerId !== held.id) return;
+            held = null;
+            panel.classList.remove("is-dragging");
+            panelDragEnded = Date.now();
+        };
+
+        panelHeader.addEventListener("pointerup", letGo);
+        panelHeader.addEventListener("pointercancel", letGo);
+        panelHeader.addEventListener("dblclick", (event) => {
+            if (!event.target.closest("button, a")) resetPanel();
+        });
+
+        // closing puts it back in the middle for next time
+        new MutationObserver(() => { if (overlay.hidden) resetPanel(); })
+            .observe(overlay, { attributes: true, attributeFilter: ["hidden"] });
+
+        window.addEventListener("resize", () => { clampOffset(); applyOffset(); });
     }
 
 
