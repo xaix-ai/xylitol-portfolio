@@ -2,6 +2,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.db.models import F, Prefetch, Q
+from django.http import HttpResponse
 from django.shortcuts import render
 
 from .templatetags.portfolio_extras import slug_key
@@ -50,6 +51,12 @@ def get_portfolio_owner():
         return profile, profile.user
 
     return None, User.objects.order_by("user_id").first()
+
+
+def healthz(request):
+    """Pinged by an uptime monitor so Render's free plan never puts the site to sleep.
+    Must not touch the database: that would keep Neon awake all day too."""
+    return HttpResponse("ok", content_type="text/plain", headers={"Cache-Control": "no-store"})
 
 
 def home(request):
